@@ -1,52 +1,60 @@
-# KalisCitrus - Citrus Detection & Counting in Kalisongo
+# CitDet Lab — Citrus Detection & Counting in Natural Orchards
 
-> YOLO11s x D-FINE-S Research Demonstration
+> YOLO11s × D-FINE-S Multi-Seed Research Demonstration
 
-KalisCitrus supports an undergraduate thesis comparing YOLO11s and D-FINE-S for citrus fruit detection and counting on trees in the orchards of Kalisongo Village. This repository is an inference web demonstration, not a training pipeline, annotation application, or official evaluation pipeline.
+CitDet Lab supports the undergraduate thesis **"Perbandingan Kinerja Model YOLO11s dan D-FINE-S untuk Deteksi dan Penghitungan Buah Jeruk di Kebun Alami"** (*Comparison of YOLO11s and D-FINE-S Performance for Citrus Fruit Detection and Counting in Natural Orchards*) by **Fredi Irawan** (NIM `23201276`, Informatics Engineering, Institut Teknologi dan Bisnis Asia Malang, 2026), advised by **Dr. Puji Subekti, S.Si., M.Si.**
 
-## Final research scope
+This repository provides a bilingual (`EN` / `ID`) interactive inference web application and verified research benchmark explorer for comparing **YOLO11s** and **D-FINE-S** across 3 experiment seeds (`42`, `123`, `2026`).
 
-The final Kalisongo dataset has exactly one class:
+## Research scope and class schema
+
+The controlled study uses the raw **CitDet** natural-orchard dataset (`579` images, `42,653` bounding boxes, `269` unique trees) with a **Stratified Plant-Level Split** (`402` train / `86` validation / `91` test images, `0.00%` tree-level data leakage):
 
 ```text
-0 = Citrus Fruit
+0 = Fruit on Ground
+1 = Fruit on Tree   (Primary counting target)
 ```
 
-Citrus Fruit means fruit still attached to / located on the tree within the research annotation and counting scope. Fruit on Ground is outside the final research scope. CitDet was an earlier pilot/preparation dataset only; its two-class checkpoint must not be used as the final Kalisongo model.
+Both classes are detected and visualized so models learn to separate harvestable fruit on the tree from fallen fruit on the ground. Official Precision, Recall, mAP@0.50, mAP@0.50:0.95, MAE, RMSE, Mean Count Bias, and Wilcoxon signed-rank statistics are computed in the controlled research notebooks using `pycocotools 2.0.10` (`640×640` LANCZOS letterbox, `maxDet=300`, `IoU=0.50`).
 
-Official Precision, Recall, mAP@0.50, mAP@0.50:0.95, MAE, RMSE, and Mean Count Bias come from separate controlled Kalisongo research notebooks. Web counts are predictions. Neither one uploaded image nor its inference latency establishes model accuracy or an official performance comparison.
+## Model readiness & multi-seed support
 
-## Current model readiness
-
-- **YOLO11s:** inference adapter implemented; available only when the configured local checkpoint exists, loads, has detection task metadata, and declares exactly `0 = Citrus Fruit`. Both dictionary and list representations of that schema are accepted. Invalid schemas fail with a clear configuration error, never a silent relabeling.
-- **D-FINE-S:** unavailable. The service boundary and configuration exist, but the real adapter and final checkpoint are still required. A weight file alone does not enable it.
-- **Compare Models:** disabled until both models are available. Shared response contracts are prepared in Python and TypeScript; comparison inference and the side-by-side result flow remain future integration work. Both adapters must receive the same uploaded image, with each model's threshold displayed. No winner should be selected from one image.
-
-Schema checks cannot establish a checkpoint's training provenance. Supply the verified final Kalisongo YOLO11s weight, not a renamed preparation checkpoint. Restart the backend after replacing weights or changing configuration. Successful loads are cached with separate loading and inference locks; loading is deferred until a status or inference request. The first status check may take longer while loading the checkpoint.
+- **YOLO11s:** inference adapter implemented via Ultralytics; validates detection task metadata and exact 2-class CitDet schema (`0 = Fruit on Ground`, `1 = Fruit on Tree`). Supports seeds `42`, `123`, and `2026`.
+- **D-FINE-S:** native PyTorch inference adapter using the vendored `Peterande/D-FINE` architecture (HGNetv2-B0 + HybridEncoder + DFINETransformer + DFINEPostProcessor) with `640×640` LANCZOS letterbox preprocessing and coordinate unpadding back to EXIF-oriented original dimensions. Supports seeds `42`, `123`, and `2026`.
+- **Compare Models:** side-by-side inference on the exact same uploaded image, using independent validation-locked default confidence thresholds per seed:
+  - **Seed 42:** YOLO11s `0.35`, D-FINE-S `0.50`
+  - **Seed 123:** YOLO11s `0.30`, D-FINE-S `0.50`
+  - **Seed 2026:** YOLO11s `0.35`, D-FINE-S `0.55`
 
 ## Stack and architecture
 
-- Frontend: React, Vite, TypeScript, Tailwind CSS, Lucide icons.
-- Backend: Python, FastAPI, Ultralytics YOLO, Pillow, Uvicorn.
-- Tests: pytest and FastAPI TestClient, with mocked inference and no checkpoint requirement.
+- **Frontend:** React 19, Vite, TypeScript, Tailwind CSS, Lucide icons, bilingual `EN` / `ID` UI, Inference Lab + Research Benchmark tabs.
+- **Backend:** Python 3.12, FastAPI, Ultralytics YOLO, PyTorch + Torchvision (D-FINE-S), Pillow, Pydantic Settings, Uvicorn.
+- **Tests:** `pytest` and FastAPI `TestClient` with mocked model weights covering schema validation, seed switching, letterbox coordinate mapping, comparison inference, EXIF normalization, and upload limits.
 
 ```text
 frontend/src/
-  components/       Upload, model selection, SVG overlay, result cards
-  services/api.ts   Multipart requests and API errors
-  types/detection.ts  Shared detection and future comparison contracts
+  components/       Upload, Model & Seed selector, SVG 2-class overlay, Compare & Benchmark views
+  data/             Verified 3-seed, 4-condition, Wilcoxon & 14/14 Fairness Audit tables
+  i18n/             English / Indonesian translations
+  services/api.ts   Multipart requests for YOLO11s, D-FINE-S, and Compare endpoints
+  types/detection.ts
 backend/app/
-  api/routes/       Health, model readiness, upload validation
-  schemas/          Detection and model status contracts
-  services/         YOLO adapter and unavailable D-FINE-S boundary
-  config.py         Environment settings
+  api/routes/       Health, multi-seed model readiness, YOLO/D-FINE/Compare endpoints
+  schemas/          2-class detection, counts, comparison, and seed status contracts
+  services/
+    dfine_arch/     Minimal vendored D-FINE-S PyTorch inference modules
+    common.py       Shared CitDet schema, LANCZOS letterbox, unpadding, and count helpers
+    yolo_detector.py
+    dfine_detector.py
+  config.py         Environment settings and validation-locked per-seed thresholds
 ```
 
-Uploads are limited to JPEG/PNG, 15 MB, and 50 million pixels. Empty, corrupt, and disguised unsupported formats are rejected. EXIF orientation is normalized and images are converted to RGB. Bounding boxes use EXIF-oriented original-image pixel coordinates, not the internal inference size. YOLO inference retains `imgsz=640` and explicitly passes configured `max_det` (default 1000).
+Uploads are limited to JPEG/PNG, 15 MB, and 50 million pixels. EXIF orientation is normalized, images are converted to RGB, and bounding boxes are returned in EXIF-oriented original pixel coordinates with `max_det=300`.
 
 ## Local installation
 
-Use Python 3.11+ and Node.js 20+.
+Use Python 3.11+ (3.12 recommended) and Node.js 20+.
 
 ```powershell
 cd backend
@@ -58,84 +66,61 @@ Copy-Item .env.example .env
 
 On macOS/Linux, activate with `source .venv/bin/activate` and copy configuration with `cp .env.example .env`.
 
-Expected local weights (not committed):
+Expected local weights (gitignored):
 
 ```text
-backend/models/yolo11s/best.pt
-backend/models/dfine_s/best.pth
+backend/models/yolo11s/
+  yolo11s_seed42.pt
+  yolo11s_seed123.pt
+  yolo11s_seed2026.pt
+
+backend/models/dfine_s/
+  dfine_s_seed42_inference_only_fp32.pt
+  dfine_s_seed123_inference_only_fp32.pt
+  dfine_s_seed2026_inference_only_fp32.pt
 ```
 
 Configure `backend/.env`:
 
 ```dotenv
-YOLO_MODEL_PATH=models/yolo11s/best.pt
-YOLO_DEFAULT_CONFIDENCE=0.25
-YOLO_MAX_DET=1000
-DFINE_MODEL_PATH=models/dfine_s/best.pth
-DFINE_DEFAULT_CONFIDENCE=0.25
+DEFAULT_SEED=42
+YOLO_MODEL_DIR=models/yolo11s
+YOLO_DEFAULT_CONFIDENCE=0.35
+YOLO_MAX_DET=300
+DFINE_MODEL_DIR=models/dfine_s
+DFINE_DEFAULT_CONFIDENCE=0.50
+DFINE_MAX_DET=300
 ```
 
-YOLO relative paths resolve from `backend/`. D-FINE-S path configuration is reserved for the future adapter and should follow the same convention. No absolute Windows path is required. `.env`, `*.pt`, `*.pth`, `*.onnx`, virtual environments, dependency folders, build output, and caches are gitignored.
-
-Start from `backend/`:
+Start the backend from `backend/`:
 
 ```sh
 uvicorn app.main:app --reload
 ```
 
-In another terminal:
+In another terminal, start the frontend:
 
 ```sh
 cd frontend
 npm install
+Copy-Item .env.example .env   # or: cp .env.example .env
+npm run dev
 ```
 
-Copy `frontend/.env.example` to `frontend/.env` (`Copy-Item` on PowerShell or `cp` on macOS/Linux), then run `npm run dev`. The default frontend is `http://localhost:5173`, with `VITE_API_BASE_URL=http://127.0.0.1:8000`. Backend CORS origins are configured through `FRONTEND_ORIGINS`.
+The frontend runs at `http://localhost:5173` and connects to `VITE_API_BASE_URL=http://127.0.0.1:8000`.
 
 ## Backend API
 
-- `GET /api/health`: API health.
-- `GET /api/models`: actual YOLO readiness, unavailable reasons, and each model's configured demo confidence default. D-FINE-S remains unavailable.
-- `POST /api/detect/yolo`: YOLO inference.
-- `/docs`: interactive API documentation.
-
-Model status example when weights are missing:
-
-```json
-{
-  "yolo11s": {"available": false, "name": "YOLO11s", "default_confidence": 0.25, "reason": "YOLO11s model is unavailable. Configure YOLO_MODEL_PATH with a valid local weight file."},
-  "dfine_s": {"available": false, "name": "D-FINE-S", "default_confidence": 0.25, "reason": "D-FINE-S is not available: its final Kalisongo checkpoint and inference adapter are required."}
-}
-```
-
-Send multipart form data with `file` and optional `confidence` (range `0.05` to `0.90`). Omission uses `YOLO_DEFAULT_CONFIDENCE`. The frontend initializes its slider from `/api/models`. The slider is for interactive demonstration only; official thresholds are selected using the validation set in the research notebooks, never tuned from web uploads.
-
-Illustrative response, not a research measurement:
-
-```json
-{
-  "model": "YOLO11s",
-  "image_width": 1920,
-  "image_height": 1080,
-  "confidence_threshold": 0.25,
-  "detections": [{
-    "class_id": 0,
-    "class_name": "Citrus Fruit",
-    "confidence": 0.91,
-    "bbox": {"x1": 100, "y1": 120, "x2": 180, "y2": 210}
-  }],
-  "count": 1,
-  "inference_time_ms": 42.5
-}
-```
-
-`count` equals the number of returned detections. Zero means no Citrus Fruit was detected above the selected threshold, not proof that the image contains no fruit. `model` supports `YOLO11s` and `D-FINE-S` for the future adapter. There are no D-FINE-S or comparison inference endpoints yet.
-
-Errors use `detail`: 400 empty upload, 413 size/dimension limit, 415 invalid MIME, 422 invalid image or confidence, 503 unavailable/incompatible model, and 500 inference failure.
+- `GET /api/health`: API health check.
+- `GET /api/models`: per-seed readiness (`42`, `123`, `2026`) and validation-locked default confidence thresholds for YOLO11s and D-FINE-S.
+- `POST /api/detect/yolo`: single-model YOLO11s inference (`file`, optional `confidence`, optional `seed`).
+- `POST /api/detect/dfine`: single-model D-FINE-S inference (`file`, optional `confidence`, optional `seed`).
+- `POST /api/detect/compare`: runs both YOLO11s and D-FINE-S on the same uploaded image (`file`, optional `yolo_confidence`, optional `dfine_confidence`, optional `seed`).
+- `/docs`: interactive OpenAPI documentation.
 
 ## Validation
 
-From `backend/` with the virtual environment activated:
+From `backend/` with `.venv` activated:
 
 ```sh
 python -m pytest
@@ -144,15 +129,14 @@ python -m pytest
 From `frontend/`:
 
 ```sh
+npm run typecheck
 npm run lint
 npm run build
 ```
 
-Tests cover health, readiness, model schema, configured maximum detections, response counts, confidence defaults/bounds, JPEG/PNG validation, size protections, corrupt/empty uploads, EXIF orientation, and RGB conversion without requiring model weights.
-
 ## Research disclaimer
 
-Detection counts shown by KalisCitrus are model predictions. Official model performance metrics are produced through the controlled Kalisongo research evaluation pipeline.
+Detection counts shown in the Inference Lab are live model predictions on uploaded images. Official thesis metrics are produced through the controlled 3-seed CitDet evaluation pipeline on the locked 91-image test set.
 
 ## License
 

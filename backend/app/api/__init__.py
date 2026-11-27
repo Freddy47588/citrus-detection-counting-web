@@ -1,1 +1,1 @@
-"""API routes for KalisCitrus."""
+"""API routes for CitDet Lab."""

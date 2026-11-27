@@ -7,4 +7,4 @@ router = APIRouter(tags=["system"])
 
 @router.get("/health", response_model=HealthResponse)
 def health_check() -> HealthResponse:
-    return HealthResponse(status="ok", service="KalisCitrus API")
+    return HealthResponse(status="ok", service="CitDet Lab API")

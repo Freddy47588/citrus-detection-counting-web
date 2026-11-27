@@ -8,8 +8,11 @@ settings = get_settings()
 
 app = FastAPI(
     title=settings.app_name,
-    description="Citrus Fruit inference demonstration for the Kalisongo research study.",
-    version="0.3.0",
+    description=(
+        "Citrus fruit detection and counting research demonstration comparing "
+        "YOLO11s and D-FINE-S on the CitDet natural orchard dataset."
+    ),
+    version="1.0.0",
 )
 
 app.add_middleware(

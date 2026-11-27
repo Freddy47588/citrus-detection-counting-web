@@ -1,1 +1,1 @@
-"""KalisCitrus API package."""
+"""CitDet Lab API package."""
