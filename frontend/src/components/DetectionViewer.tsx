@@ -5,6 +5,7 @@ interface DetectionViewerProps {
   width: number;
   height: number;
   detections: DetectionItem[];
+  showLabels?: boolean;
 }
 
 const BOX_STYLES: Record<0 | 1, { stroke: string; fill: string }> = {
@@ -12,9 +13,15 @@ const BOX_STYLES: Record<0 | 1, { stroke: string; fill: string }> = {
   0: { stroke: "#ed7a16", fill: "#ed7a16" },
 };
 
-export function DetectionViewer({ imageUrl, width, height, detections }: DetectionViewerProps) {
+export function DetectionViewer({
+  imageUrl,
+  width,
+  height,
+  detections,
+  showLabels = true,
+}: DetectionViewerProps) {
   const strokeWidth = Math.max(width, height) * 0.003;
-  const fontSize = Math.max(width, height) * 0.017;
+  const fontSize = Math.max(width, height) * 0.015;
 
   return (
     <div className="relative w-full overflow-hidden rounded-lg bg-[#eef0ea]">
@@ -32,6 +39,7 @@ export function DetectionViewer({ imageUrl, width, height, detections }: Detecti
           const labelY = Math.max(0, y1 - fontSize * 1.45);
           return (
             <g key={`${detection.class_id}-${index}`}>
+              <title>{label}</title>
               <rect
                 x={x1}
                 y={y1}
@@ -41,24 +49,28 @@ export function DetectionViewer({ imageUrl, width, height, detections }: Detecti
                 stroke={color.stroke}
                 strokeWidth={strokeWidth}
               />
-              <rect
-                x={x1}
-                y={labelY}
-                width={Math.max(0, labelWidth)}
-                height={fontSize * 1.45}
-                fill={color.fill}
-                opacity="0.94"
-              />
-              <text
-                x={x1 + fontSize * 0.35}
-                y={labelY + fontSize}
-                fill="white"
-                fontSize={fontSize}
-                fontFamily="Inter, sans-serif"
-                fontWeight="700"
-              >
-                {label}
-              </text>
+              {showLabels && (
+                <>
+                  <rect
+                    x={x1}
+                    y={labelY}
+                    width={Math.max(0, labelWidth)}
+                    height={fontSize * 1.45}
+                    fill={color.fill}
+                    opacity="0.92"
+                  />
+                  <text
+                    x={x1 + fontSize * 0.35}
+                    y={labelY + fontSize}
+                    fill="white"
+                    fontSize={fontSize}
+                    fontFamily="Inter, sans-serif"
+                    fontWeight="700"
+                  >
+                    {label}
+                  </text>
+                </>
+              )}
             </g>
           );
         })}

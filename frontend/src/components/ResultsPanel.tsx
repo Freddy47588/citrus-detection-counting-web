@@ -1,5 +1,5 @@
-import { Image as ImageIcon, LoaderCircle, ScanLine } from "lucide-react";
-import type { ReactNode } from "react";
+import { Image as ImageIcon, LoaderCircle, ScanLine, Tag } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import type { ComparisonResponse, DetectionResponse, RequestState } from "../types/detection";
 import { DetectionViewer } from "./DetectionViewer";
 
@@ -27,6 +27,7 @@ interface ResultsCopy {
   noDetections: string;
   compareBanner: string;
   deltaLabel: string;
+  showLabels: string;
 }
 
 interface ResultsPanelProps {
@@ -46,6 +47,7 @@ export function ResultsPanel({
   requestState,
   copy,
 }: ResultsPanelProps) {
+  const [showLabels, setShowLabels] = useState(false);
   const hasOutput = Boolean(comparison || result);
   const statusLabel = requestState === "loading" ? copy.processing : hasOutput ? copy.complete : copy.awaiting;
 
@@ -66,6 +68,8 @@ export function ResultsPanel({
           imageUrl={imageUrl}
           comparison={comparison}
           requestState={requestState}
+          showLabels={showLabels}
+          onToggleLabels={() => setShowLabels((prev) => !prev)}
           copy={copy}
         />
       ) : (
@@ -73,6 +77,8 @@ export function ResultsPanel({
           imageUrl={imageUrl}
           result={result}
           requestState={requestState}
+          showLabels={showLabels}
+          onToggleLabels={() => setShowLabels((prev) => !prev)}
           copy={copy}
         />
       )}
@@ -84,11 +90,15 @@ function SingleView({
   imageUrl,
   result,
   requestState,
+  showLabels,
+  onToggleLabels,
   copy,
 }: {
   imageUrl: string | null;
   result: DetectionResponse | null;
   requestState: RequestState;
+  showLabels: boolean;
+  onToggleLabels: () => void;
   copy: ResultsCopy;
 }) {
   return (
@@ -105,11 +115,12 @@ function SingleView({
               width={result.image_width}
               height={result.image_height}
               detections={result.detections}
+              showLabels={showLabels}
             />
           ) : (
             <Placeholder text={copy.placeholderOutput} />
           )}
-          <BoundingBoxLegend copy={copy} />
+          <BoundingBoxLegend copy={copy} showLabels={showLabels} onToggleLabels={onToggleLabels} />
         </div>
       </div>
 
@@ -129,11 +140,15 @@ function CompareView({
   imageUrl,
   comparison,
   requestState,
+  showLabels,
+  onToggleLabels,
   copy,
 }: {
   imageUrl: string | null;
   comparison: ComparisonResponse | null;
   requestState: RequestState;
+  showLabels: boolean;
+  onToggleLabels: () => void;
   copy: ResultsCopy;
 }) {
   const models: Array<{ label: string; data: DetectionResponse | null }> = [
@@ -158,6 +173,7 @@ function CompareView({
                 width={data.image_width}
                 height={data.image_height}
                 detections={data.detections}
+                showLabels={showLabels}
               />
             ) : imageUrl ? (
               <div className="overflow-hidden rounded-lg bg-[#eef0ea]">
@@ -171,7 +187,7 @@ function CompareView({
       </div>
 
       <div className="border-t border-ink/10 bg-white px-4 py-2.5">
-        <BoundingBoxLegend copy={copy} />
+        <BoundingBoxLegend copy={copy} showLabels={showLabels} onToggleLabels={onToggleLabels} />
       </div>
 
       <div className="space-y-5 p-5 sm:p-7">
@@ -282,17 +298,36 @@ function FrameTitle({ title }: { title: string }) {
   return <div className="mb-3 flex items-center gap-2 text-xs font-bold text-ink/60"><ImageIcon size={14} /> {title}</div>;
 }
 
-function BoundingBoxLegend({ copy }: { copy: ResultsCopy }) {
+function BoundingBoxLegend({
+  copy,
+  showLabels,
+  onToggleLabels,
+}: {
+  copy: ResultsCopy;
+  showLabels: boolean;
+  onToggleLabels: () => void;
+}) {
   return (
-    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] font-semibold text-ink/65" aria-label="Bounding box legend">
-      <span className="inline-flex items-center gap-1.5">
-        <span className="h-2.5 w-2.5 rounded-sm bg-[#2f7d4a]" aria-hidden="true" />
-        {copy.fruitOnTree}
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span className="h-2.5 w-2.5 rounded-sm bg-[#ed7a16]" aria-hidden="true" />
-        {copy.fruitOnGround}
-      </span>
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-ink/65" aria-label="Bounding box legend">
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#2f7d4a]" aria-hidden="true" />
+          {copy.fruitOnTree}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#ed7a16]" aria-hidden="true" />
+          {copy.fruitOnGround}
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={onToggleLabels}
+        aria-pressed={showLabels}
+        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold transition ${showLabels ? "border-ink bg-ink text-white" : "border-ink/15 bg-canvas text-ink/75 hover:border-ink/30"}`}
+      >
+        <Tag size={11} aria-hidden="true" />
+        {copy.showLabels}
+      </button>
     </div>
   );
 }

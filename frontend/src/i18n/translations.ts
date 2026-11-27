@@ -66,6 +66,7 @@ export const TRANSLATIONS: Record<
       noDetections: string;
       compareBanner: string;
       deltaLabel: string;
+      showLabels: string;
     };
     disclaimer: {
       eyebrow: string;
@@ -175,6 +176,7 @@ export const TRANSLATIONS: Record<
       noDetections: "No citrus fruit was detected above the selected confidence threshold.",
       compareBanner: "Both models ran on the exact same uploaded image using their respective thresholds. Single-image outputs do not determine an overall benchmark winner.",
       deltaLabel: "Tree Count Delta (YOLO11s − D-FINE-S)",
+      showLabels: "Show box labels",
     },
     disclaimer: {
       eyebrow: "Research Protocol",
@@ -283,6 +285,7 @@ export const TRANSLATIONS: Record<
       noDetections: "Tidak ada buah jeruk terdeteksi di atas ambang confidence yang dipilih.",
       compareBanner: "Kedua model memproses citra unggahan yang sama persis dengan threshold masing-masing. Hasil satu citra tidak menentukan pemenang benchmark resmi.",
       deltaLabel: "Selisih Hitung Pohon (YOLO11s − D-FINE-S)",
+      showLabels: "Tampilkan label kotak",
     },
     disclaimer: {
       eyebrow: "Protokol Riset",

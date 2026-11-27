@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { FileImage, ImagePlus, RotateCcw } from "lucide-react";
 
 const acceptedTypes = ["image/jpeg", "image/png"];
@@ -24,8 +24,6 @@ export function ImageUpload({ imageUrl, disabled = false, copy, onImageChange }:
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => () => { if (imageUrl) URL.revokeObjectURL(imageUrl); }, [imageUrl]);
 
   function selectFile(file?: File) {
     setError(null);

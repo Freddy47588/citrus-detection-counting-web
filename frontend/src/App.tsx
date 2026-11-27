@@ -34,6 +34,10 @@ function App() {
 
   const t = TRANSLATIONS[lang];
 
+  useEffect(() => () => {
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+  }, [imageUrl]);
+
   useEffect(() => {
     let active = true;
     getModels()

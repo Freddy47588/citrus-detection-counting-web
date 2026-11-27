@@ -58,6 +58,18 @@ CitDet Lab supports the undergraduate thesis:
 
 ---
 
+## 📸 Screenshots
+
+### Inference Lab — Side-by-Side Model Comparison (`YOLO11s` vs `D-FINE-S`, Seed 42)
+
+![CitDet Lab Inference Comparison](docs/screenshots/inference-compare.png)
+
+### Research Benchmark — Verified 3-Seed Results & Metrics Table
+
+![CitDet Lab Research Benchmark](docs/screenshots/research-benchmark.png)
+
+---
+
 ## 📊 Verified 3-Seed Research Summary
 
 Evaluated on the locked **91-image** test set (**39 independent trees**, **5,831 boxes**) across seeds `42`, `123`, and `2026`:
@@ -135,6 +147,8 @@ citrus-detection-counting-web/
 │   │   └── App.tsx
 │   ├── .env.example
 │   └── package.json
+├── docs/
+│   └── screenshots/                 # Web UI screenshots embedded in README
 ├── LICENSE
 └── README.md
 ```
